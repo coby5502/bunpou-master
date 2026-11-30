@@ -5,6 +5,8 @@ import { lessonMap, shuffle, type QItem } from '../data';
 import { Jp, Rich, plain } from '../lib/text';
 import type { QuizResult } from '../lib/store';
 import { Mascot } from './Mascot';
+import { Icon } from './Icon';
+import { LevelBadge } from './LevelCard';
 
 type Props = {
   items: QItem[];
@@ -83,7 +85,7 @@ export function QuizRunner({ items, onFinish, onRetry, showSource }: Props) {
       .map((r) => items.find((i) => i.key === r.key))
       .filter((x): x is QItem => !!x);
     const mood = pct >= 80 ? 'wow' : pct >= 50 ? 'happy' : 'sad';
-    const msg = pct === 100 ? '완벽해요! 天才！' : pct >= 80 ? 'すごい！ 거의 다 맞혔어요' : pct >= 50 ? 'いいね！ 조금만 더!' : 'ドンマイ！ 해설 보고 다시 도전';
+    const msg = pct === 100 ? '완벽해요' : pct >= 80 ? '거의 다 맞혔어요' : pct >= 50 ? '조금만 더' : '해설을 보고 다시 도전해요';
     return (
       <div className="quiz-result" ref={topRef}>
         <div className="card result-card">
@@ -96,7 +98,7 @@ export function QuizRunner({ items, onFinish, onRetry, showSource }: Props) {
           <div className="row gap center wrap">
             {onRetry && (
               <button className="btn btn-primary" onClick={onRetry}>
-                다시 풀기 🔁
+                <Icon name="retry" size={18} /> 다시 풀기
               </button>
             )}
           </div>
@@ -120,7 +122,7 @@ export function QuizRunner({ items, onFinish, onRetry, showSource }: Props) {
                   <Rich text={w.quiz.explain} />
                 </p>
                 <Link className="link-small" to={`/lesson/${w.lessonId}`}>
-                  📖 {lessonMap[w.lessonId]?.lesson.title} 다시 보기
+                  {lessonMap[w.lessonId]?.lesson.title} 다시 보기 <Icon name="arrowRight" size={14} />
                 </Link>
               </div>
             ))}
@@ -144,7 +146,7 @@ export function QuizRunner({ items, onFinish, onRetry, showSource }: Props) {
       </div>
       {showSource && src && (
         <div className="quiz-source">
-          <span className="tag" style={{ background: src.level.color }}>{src.level.badge}</span> {src.lesson.title}
+          <LevelBadge level={src.level} /> {src.lesson.title}
         </div>
       )}
       {item.quiz.type === 'choice' ? (
@@ -155,8 +157,10 @@ export function QuizRunner({ items, onFinish, onRetry, showSource }: Props) {
       {answered !== null && (
         <div className={`feedback ${answered ? 'ok' : 'ng'}`} ref={feedbackRef} aria-live="polite">
           <div className="feedback-head">
-            <Mascot mood={answered ? 'happy' : 'sad'} size={48} />
-            <b>{answered ? '正解！ 정답이에요' : '残念… 아쉬워요'}</b>
+            <span className="feedback-mark">
+              <Icon name={answered ? 'check' : 'x'} size={18} />
+            </span>
+            <b>{answered ? '정답' : '오답'}</b>
           </div>
           {!answered && item.quiz.type === 'order' && (
             <div className="feedback-answer">
@@ -167,7 +171,7 @@ export function QuizRunner({ items, onFinish, onRetry, showSource }: Props) {
             <Rich text={item.quiz.explain} />
           </p>
           <button className="btn btn-primary btn-block" onClick={next}>
-            {idx + 1 >= items.length ? '결과 보기 🎉' : '다음 문제 →'}
+            {idx + 1 >= items.length ? '결과 보기' : '다음 문제'} <Icon name="arrowRight" size={18} />
           </button>
         </div>
       )}

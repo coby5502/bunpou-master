@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { allLessons } from '../data';
 import { Jp, kana, plain } from '../lib/text';
 import { Mascot } from '../components/Mascot';
+import { Icon } from '../components/Icon';
+import { LevelBadge } from '../components/LevelCard';
 
 const index = allLessons.map((r) => ({
   ref: r,
@@ -22,7 +24,7 @@ export function SearchPage() {
 
   return (
     <div className="search-page">
-      <h1 className="page-title">문법 검색 🔍</h1>
+      <h1 className="page-title">검색</h1>
       <input
         className="search-input"
         type="search"
@@ -50,14 +52,12 @@ export function SearchPage() {
         {results.map(({ lesson, level }) => (
           <li key={lesson.id}>
             <Link to={`/lesson/${lesson.id}`} className="card lesson-row">
-              <span className="tag" style={{ background: level.color }}>
-                {level.badge}
-              </span>
+              <LevelBadge level={level} />
               <span className="lesson-main">
                 <span className="lesson-title">{lesson.title}</span>
                 <Jp text={lesson.pattern} className="lesson-pattern" />
               </span>
-              <span className="chev">›</span>
+              <Icon name="chevron" size={18} className="chev" />
             </Link>
           </li>
         ))}

@@ -1,12 +1,13 @@
 import { NavLink, Link, Outlet, useLocation } from 'react-router-dom';
 import { useEffect } from 'react';
 import { useStore } from '../lib/store';
+import { Icon, type IconName } from './Icon';
 
-const tabs = [
-  { to: '/', label: '홈', icon: '🏠', end: true },
-  { to: '/quiz', label: '퀴즈', icon: '✏️' },
-  { to: '/search', label: '검색', icon: '🔍' },
-  { to: '/me', label: '마이', icon: '🍙' },
+const tabs: { to: string; label: string; icon: IconName; end?: boolean }[] = [
+  { to: '/', label: '홈', icon: 'home', end: true },
+  { to: '/quiz', label: '퀴즈', icon: 'quiz' },
+  { to: '/search', label: '검색', icon: 'search' },
+  { to: '/me', label: '마이', icon: 'user' },
 ];
 
 export function Layout() {
@@ -20,7 +21,7 @@ export function Layout() {
     <div className="app">
       <header className="topbar">
         <div className="topbar-inner">
-          <Link to="/" className="logo">
+          <Link to="/" className="logo" aria-label="홈">
             <span className="logo-mark">文</span>
             <span className="logo-text">
               ぶんぽう<b>MASTER</b>
@@ -34,11 +35,11 @@ export function Layout() {
             ))}
           </nav>
           <div className="stat-chips">
-            <span className="chip chip-fire" title="연속 학습일">
-              🔥 {progress.streak.count}
+            <span className="chip" title="연속 학습일">
+              <Icon name="flame" size={14} /> {progress.streak.count}일
             </span>
-            <span className="chip chip-xp" title="경험치">
-              ⭐ {progress.xp}
+            <span className="chip" title="경험치">
+              {progress.xp} XP
             </span>
           </div>
         </div>
@@ -51,7 +52,7 @@ export function Layout() {
       <nav className="tabbar" aria-label="하단 메뉴">
         {tabs.map((t) => (
           <NavLink key={t.to} to={t.to} end={t.end} className="tab">
-            <span className="tab-icon">{t.icon}</span>
+            <Icon name={t.icon} size={22} className="tab-icon" />
             <span className="tab-label">{t.label}</span>
           </NavLink>
         ))}

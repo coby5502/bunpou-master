@@ -2,14 +2,15 @@ import { Link } from 'react-router-dom';
 import { allLessons, lessonMap, levels } from '../data';
 import { useStore } from '../lib/store';
 import { Mascot } from '../components/Mascot';
-import { LevelCard } from '../components/LevelCard';
+import { LevelBadge, LevelCard } from '../components/LevelCard';
+import { Icon } from '../components/Icon';
 import { Jp } from '../lib/text';
 
 const tips = [
   '「は」는 주제, 「が」는 주어! 새 정보에는 が를 써요.',
   '경어의 핵심은 「누구를 높이고, 누구를 낮추는가」예요.',
   'ビジネス에서 「了解しました」보다 「承知しました」가 안전해요.',
-  '예문은 소리 내어 따라 읽으면 3배 오래 기억돼요 🔊',
+  '예문은 스피커 버튼으로 듣고 소리 내어 따라 읽어 보세요.',
   '틀린 문제는 오답노트에 자동 저장돼요. 마이 탭에서 복습!',
 ];
 
@@ -57,26 +58,25 @@ export function Home() {
 
       {resume && (
         <Link to={`/lesson/${resume.lesson.id}`} className="card resume">
-          <div className="resume-label">{progress.lastLesson === resume.lesson.id ? '이어서 학습' : '다음 학습'} ▶</div>
+          <div className="resume-label">{progress.lastLesson === resume.lesson.id ? '이어서 학습' : '다음 학습'}</div>
           <div className="resume-body">
-            <span className="tag" style={{ background: resume.level.color }}>
-              {resume.level.badge}
-            </span>
-            <div>
+            <LevelBadge level={resume.level} />
+            <div className="grow">
               <div className="resume-title">{resume.lesson.title}</div>
               <Jp text={resume.lesson.pattern} className="resume-pattern" />
             </div>
+            <Icon name="arrowRight" size={22} />
           </div>
         </Link>
       )}
 
-      <div className="tip card">
-        <span className="tip-badge">💡 오늘의 팁</span>
+      <div className="tip">
+        <span className="tip-badge">TIP</span>
         <span>{tip}</span>
       </div>
 
       <h2 className="section-title">
-        <span className="dot" style={{ background: 'var(--mint)' }} /> 문법 로드맵 <small>N5 → N1</small>
+        문법 로드맵 <small>N5 → N1</small>
       </h2>
       <div className="level-grid">
         {grammar.map((l) => (
@@ -84,9 +84,7 @@ export function Home() {
         ))}
       </div>
 
-      <h2 className="section-title">
-        <span className="dot" style={{ background: 'var(--pink)' }} /> 경어 · 비즈니스
-      </h2>
+      <h2 className="section-title">경어 · 비즈니스</h2>
       <div className="level-grid two">
         {pro.map((l) => (
           <LevelCard key={l.id} level={l} />

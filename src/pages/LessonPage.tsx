@@ -4,8 +4,9 @@ import { lessonMap, quizItems } from '../data';
 import { useStore } from '../lib/store';
 import { Jp, Rich, canSpeak, speak } from '../lib/text';
 import { QuizRunner } from '../components/QuizRunner';
+import { Icon } from '../components/Icon';
 import { NotFound } from './NotFound';
-import type { Example } from '../types';
+import type { Example, TheoryBlock } from '../types';
 
 type Tab = 'theory' | 'examples' | 'quiz';
 
@@ -49,7 +50,7 @@ export function LessonPage() {
   return (
     <div className="lesson-page" style={{ ['--accent' as string]: level.color }}>
       <Link to={`/level/${level.id}`} className="back">
-        ← {level.badge} {level.title}
+        <Icon name="arrowLeft" size={16} /> {level.title}
       </Link>
 
       <section className="card lesson-hero">
@@ -60,10 +61,11 @@ export function LessonPage() {
           <button
             className={`icon-btn ${marked ? 'on' : ''}`}
             onClick={() => toggleBookmark(lesson.id)}
-            aria-label="북마크"
+            aria-label={marked ? '북마크 해제' : '북마크'}
+            aria-pressed={marked}
             title="북마크"
           >
-            {marked ? '★' : '☆'}
+            <Icon name="star" size={18} filled={marked} />
           </button>
         </div>
         <Jp text={lesson.pattern} className="pattern" />
@@ -77,27 +79,21 @@ export function LessonPage() {
       <div className="lesson-tabs" role="tablist">
         {(
           [
-            ['theory', '📖 이론'],
-            ['examples', `💬 예문 ${lesson.examples.length}`],
-            ['quiz', `✏️ 퀴즈 ${lesson.quiz.length}`],
-          ] as [Tab, string][]
-        ).map(([t, label]) => (
+            ['theory', '이론', null],
+            ['examples', '예문', lesson.examples.length],
+            ['quiz', '퀴즈', lesson.quiz.length],
+          ] as [Tab, string, number | null][]
+        ).map(([t, label, count]) => (
           <button key={t} role="tab" aria-selected={tab === t} className={`ltab ${tab === t ? 'on' : ''}`} onClick={() => changeTab(t)}>
             {label}
+            {count !== null && <span className="ltab-count">{count}</span>}
           </button>
         ))}
       </div>
 
       {tab === 'theory' && (
         <div className="stack">
-          <section className="card prose">
-            <h2 className="card-title">개념 정리</h2>
-            {lesson.theory.map((p, i) => (
-              <p key={i}>
-                <Rich text={p} />
-              </p>
-            ))}
-          </section>
+          <Theory blocks={lesson.theory} />
 
           {lesson.forms?.map((f, i) => (
             <section className="card" key={i}>
@@ -120,7 +116,7 @@ export function LessonPage() {
 
           {lesson.points && lesson.points.length > 0 && (
             <section className="card points">
-              <h2 className="card-title">⚠️ 포인트 & 주의점</h2>
+              <h2 className="card-title">주의할 점</h2>
               <ul>
                 {lesson.points.map((p, i) => (
                   <li key={i}>
@@ -132,7 +128,7 @@ export function LessonPage() {
           )}
 
           <button className="btn btn-primary btn-block" onClick={() => changeTab('examples')}>
-            예문 보러 가기 →
+            예문 보기 <Icon name="arrowRight" size={18} />
           </button>
         </div>
       )}
@@ -153,7 +149,7 @@ export function LessonPage() {
             <ExampleCard key={`${lesson.id}-${i}`} ex={ex} n={i + 1} showKo={settings.showKo} />
           ))}
           <button className="btn btn-primary btn-block" onClick={() => changeTab('quiz')}>
-            퀴즈로 확인하기 →
+            퀴즈 풀기 <Icon name="arrowRight" size={18} />
           </button>
         </div>
       )}
@@ -170,8 +166,8 @@ export function LessonPage() {
       <div className="card done-bar">
         <label className="check">
           <input type="checkbox" checked={done} onChange={(e) => setDone(lesson.id, e.target.checked)} />
-          <span className="box">{done ? '✓' : ''}</span>
-          {done ? '학습 완료!' : '학습 완료로 표시'}
+          <span className="box">{done && <Icon name="check" size={16} />}</span>
+          {done ? '학습 완료' : '학습 완료로 표시'}
         </label>
         {progress.best[lesson.id] !== undefined && <span className="best">최고 {progress.best[lesson.id]}%</span>}
       </div>
@@ -179,7 +175,7 @@ export function LessonPage() {
       <nav className="pager">
         {prev ? (
           <Link to={`/lesson/${prev.id}`} className="card pager-btn">
-            <small>← 이전</small>
+            <small>이전</small>
             <span>{prev.title}</span>
           </Link>
         ) : (
@@ -187,12 +183,12 @@ export function LessonPage() {
         )}
         {next ? (
           <Link to={`/lesson/${next.id}`} className="card pager-btn right">
-            <small>다음 →</small>
+            <small>다음</small>
             <span>{next.title}</span>
           </Link>
         ) : (
           <Link to={`/level/${level.id}`} className="card pager-btn right">
-            <small>코스 완주 🎉</small>
+            <small>코스 완주</small>
             <span>목록으로</span>
           </Link>
         )}
@@ -213,7 +209,7 @@ function ExampleCard({ ex, n, showKo }: { ex: Example; n: number; showKo: boolea
         <Jp text={ex.jp} className="example-jp" />
         {canSpeak && (
           <button className="icon-btn speak" onClick={() => speak(ex.jp)} aria-label="읽어주기" title="읽어주기">
-            🔊
+            <Icon name="speaker" size={18} />
           </button>
         )}
       </div>
@@ -226,9 +222,38 @@ function ExampleCard({ ex, n, showKo }: { ex: Example; n: number; showKo: boolea
       )}
       {ex.note && (showKo || reveal) && (
         <div className="example-note">
-          💡 <Rich text={ex.note} />
+          <Rich text={ex.note} />
         </div>
       )}
     </div>
+  );
+}
+
+/** 이론: 도입 문단 + (소제목 · 불릿) 블록. 예전 형식(문단 배열)도 그대로 표시 */
+function Theory({ blocks }: { blocks: TheoryBlock[] }) {
+  const lead = blocks.filter((b): b is string => typeof b === 'string');
+  const sections = blocks.filter((b): b is Exclude<TheoryBlock, string> => typeof b !== 'string');
+  return (
+    <section className="card theory">
+      {lead.map((p, i) => (
+        <p key={i} className={sections.length ? 'theory-lead' : 'theory-p'}>
+          <Rich text={p} />
+        </p>
+      ))}
+      {sections.map((s, i) => (
+        <div className="theory-sec" key={i}>
+          <h3>
+            <Rich text={s.h} />
+          </h3>
+          <ul>
+            {s.items.map((it, j) => (
+              <li key={j}>
+                <Rich text={it} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </section>
   );
 }

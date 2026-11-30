@@ -50,6 +50,13 @@ export type OrderQuiz = {
 
 export type Quiz = ChoiceQuiz | OrderQuiz;
 
+/**
+ * 이론 블록.
+ * - 문자열: 짧은 도입 문단 (1~2문장)
+ * - { h, items }: 소제목 + 짧은 불릿 목록 (불릿 하나에 한 가지 내용)
+ */
+export type TheoryBlock = string | { h: string; items: string[] };
+
 export type Lesson = {
   /** 고유 ID, 예: "n5-01", "keigo-03", "biz-05" */
   id: string;
@@ -60,7 +67,7 @@ export type Lesson = {
   /** 한 줄 요약 (한국어) */
   summary: string;
   /** 이론 해설 단락들 (한국어, 굵게·후리가나 마크업 가능) */
-  theory: string[];
+  theory: TheoryBlock[];
   /** 접속·활용표 */
   forms?: FormTable[];
   /** 주의점·팁·자주 하는 실수 */
@@ -76,7 +83,6 @@ export type Level = {
   title: string;
   subtitle: string;
   badge: string;
-  emoji: string;
   color: string;
   description: string;
   lessons: Lesson[];

@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { levels, levelMap, quizItemByKey, quizItems, shuffle, type QItem } from '../data';
 import { useStore } from '../lib/store';
 import { QuizRunner } from '../components/QuizRunner';
-import { Mascot } from '../components/Mascot';
+import { Icon } from '../components/Icon';
 
 const COUNTS = [10, 20, 30];
 
@@ -35,31 +35,24 @@ export function QuizPage() {
             setParams({});
           }}
         >
-          ← 퀴즈 설정
+          <Icon name="arrowLeft" size={16} /> 퀴즈 설정
         </button>
         <QuizRunner key={run.id} items={run.items} showSource onFinish={(r) => recordQuiz(r)} onRetry={start} />
       </div>
     );
   }
 
-  const options: { id: string; label: string; emoji: string; color: string }[] = [
-    { id: 'all', label: '전체 랜덤', emoji: '🎲', color: 'var(--yellow)' },
-    { id: 'done', label: '완료한 레슨', emoji: '✅', color: 'var(--mint)' },
-    { id: 'wrong', label: `오답 노트 (${progress.wrong.length})`, emoji: '📕', color: 'var(--red)' },
-    ...levels.map((l) => ({ id: l.id, label: `${l.badge} ${l.title}`, emoji: l.emoji, color: l.color })),
+  const options: { id: string; label: string; color: string }[] = [
+    { id: 'all', label: '전체 랜덤', color: 'var(--yellow)' },
+    { id: 'done', label: '완료한 레슨', color: 'var(--mint)' },
+    { id: 'wrong', label: `오답 노트 ${progress.wrong.length}`, color: 'var(--red)' },
+    ...levels.map((l) => ({ id: l.id, label: l.title, color: l.color })),
   ];
 
   return (
     <div className="quiz-page">
-      <section className="card hero small-hero">
-        <div className="hero-text">
-          <h1>퀴즈 도장 🥋</h1>
-          <p>범위를 고르고 랜덤 문제로 실력을 점검해요. 틀린 문제는 오답 노트에 쌓여요.</p>
-        </div>
-        <div className="hero-mascot">
-          <Mascot mood="think" size={90} />
-        </div>
-      </section>
+      <h1 className="page-title">퀴즈</h1>
+      <p className="page-desc">범위를 고르면 랜덤으로 출제돼요. 틀린 문제는 오답 노트에 쌓여요.</p>
 
       <h2 className="section-title">출제 범위</h2>
       <div className="scope-grid">
@@ -70,7 +63,7 @@ export function QuizPage() {
             style={{ ['--accent' as string]: o.color }}
             onClick={() => setScope(o.id)}
           >
-            <span className="scope-emoji">{o.emoji}</span>
+            <span className="scope-dot" />
             <span>{o.label}</span>
           </button>
         ))}
@@ -88,7 +81,7 @@ export function QuizPage() {
       <div className="start-bar">
         <span className="muted">출제 가능한 문제 {pool.length}개</span>
         <button className="btn btn-primary btn-big" disabled={!pool.length} onClick={start}>
-          {pool.length ? 'スタート！ 🚀' : scope === 'wrong' ? '오답이 없어요 🎉' : '문제가 없어요'}
+          {pool.length ? '시작하기' : scope === 'wrong' ? '오답이 없어요' : '문제가 없어요'}
         </button>
       </div>
     </div>

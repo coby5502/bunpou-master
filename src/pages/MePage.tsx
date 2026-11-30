@@ -1,46 +1,54 @@
 import { Link } from 'react-router-dom';
 import { allLessons, lessonMap, levels } from '../data';
 import { useStore } from '../lib/store';
-import { Mascot } from '../components/Mascot';
-import { levelProgress } from '../components/LevelCard';
+import { LevelBadge, levelProgress } from '../components/LevelCard';
+import { Icon } from '../components/Icon';
 import { Jp } from '../lib/text';
 
 export function MePage() {
   const { progress, settings, setSettings, reset } = useStore();
   const doneCount = Object.keys(progress.done).length;
   const rank =
-    progress.xp >= 5000 ? '文法の神 👑' : progress.xp >= 2000 ? '師範 🥋' : progress.xp >= 800 ? '中級者 🍡' : progress.xp >= 200 ? '見習い 🌱' : 'たまご 🥚';
+    progress.xp >= 5000 ? '文法の神' : progress.xp >= 2000 ? '師範' : progress.xp >= 800 ? '中級者' : progress.xp >= 200 ? '見習い' : 'たまご';
 
   return (
     <div className="me-page">
-      <section className="card hero small-hero">
-        <div className="hero-mascot">
-          <Mascot mood="happy" size={90} />
-        </div>
-        <div className="hero-text">
-          <span className="hero-kicker">현재 등급</span>
-          <h1 className="jp">{rank}</h1>
-        </div>
-      </section>
+      <h1 className="page-title">마이</h1>
 
       <div className="stats">
-        <div className="card stat" style={{ ['--accent' as string]: 'var(--mint)' }}>
-          <b>{doneCount}</b>
-          <span>완료 / {allLessons.length}</span>
+        <div className="card stat">
+          <span>등급</span>
+          <b className="jp">{rank}</b>
         </div>
-        <div className="card stat" style={{ ['--accent' as string]: 'var(--yellow)' }}>
-          <b>{progress.xp}</b>
-          <span>XP</span>
+        <div className="card stat">
+          <span>완료 레슨</span>
+          <b>
+            {doneCount}
+            <small>/{allLessons.length}</small>
+          </b>
         </div>
-        <div className="card stat" style={{ ['--accent' as string]: 'var(--orange)' }}>
-          <b>{progress.streak.count}</b>
-          <span>연속 학습일</span>
+        <div className="card stat">
+          <span>경험치</span>
+          <b>
+            {progress.xp}
+            <small>XP</small>
+          </b>
         </div>
-        <Link to="/quiz" className="card stat" style={{ ['--accent' as string]: 'var(--red)' }}>
-          <b>{progress.wrong.length}</b>
-          <span>오답 노트 →</span>
-        </Link>
+        <div className="card stat">
+          <span>연속 학습</span>
+          <b>
+            {progress.streak.count}
+            <small>일</small>
+          </b>
+        </div>
       </div>
+
+      <Link to="/quiz" className="card wrong-link">
+        <span>
+          오답 노트 <b>{progress.wrong.length}</b>문제
+        </span>
+        <Icon name="chevron" size={18} />
+      </Link>
 
       <h2 className="section-title">코스별 진도</h2>
       <div className="card">
@@ -48,9 +56,7 @@ export function MePage() {
           const p = levelProgress(l, progress.done);
           return (
             <Link to={`/level/${l.id}`} key={l.id} className="bar-row">
-              <span className="bar-label">
-                {l.emoji} {l.title}
-              </span>
+              <span className="bar-label">{l.title}</span>
               <div className="progress small grow" style={{ ['--accent' as string]: l.color }}>
                 <div className="progress-bar" style={{ width: `${p.pct}%` }} />
               </div>
@@ -60,7 +66,7 @@ export function MePage() {
         })}
       </div>
 
-      <h2 className="section-title">★ 북마크</h2>
+      <h2 className="section-title">북마크</h2>
       {progress.bookmarks.length ? (
         <ul className="lesson-list">
           {progress.bookmarks
@@ -69,20 +75,18 @@ export function MePage() {
             .map(({ lesson, level }) => (
               <li key={lesson.id}>
                 <Link to={`/lesson/${lesson.id}`} className="card lesson-row">
-                  <span className="tag" style={{ background: level.color }}>
-                    {level.badge}
-                  </span>
+                  <LevelBadge level={level} />
                   <span className="lesson-main">
                     <span className="lesson-title">{lesson.title}</span>
                     <Jp text={lesson.pattern} className="lesson-pattern" />
                   </span>
-                  <span className="chev">›</span>
+                  <Icon name="chevron" size={18} className="chev" />
                 </Link>
               </li>
             ))}
         </ul>
       ) : (
-        <p className="muted">레슨 화면의 ☆ 버튼으로 북마크할 수 있어요.</p>
+        <p className="muted">레슨 화면의 별 버튼으로 북마크할 수 있어요.</p>
       )}
 
       <h2 className="section-title">설정</h2>
