@@ -22,7 +22,7 @@ export function LevelPage() {
         <div className="grow">
           <div className="row gap center-v">
             <span className="tag">{level.badge}</span>
-            <span className="jp muted">{level.subtitle}</span>
+            {level.subtitle !== level.badge && <span className="jp muted">{level.subtitle}</span>}
           </div>
           <h1>{level.title}</h1>
           <p>{level.description}</p>

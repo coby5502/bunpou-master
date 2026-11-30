@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { ChoiceQuiz, OrderQuiz } from '../types';
 import { lessonMap, shuffle, type QItem } from '../data';
@@ -18,8 +18,38 @@ export function QuizRunner({ items, onFinish, onRetry, showSource }: Props) {
   const [results, setResults] = useState<QuizResult[]>([]);
   const [answered, setAnswered] = useState<boolean | null>(null);
   const [finished, setFinished] = useState(false);
+  const topRef = useRef<HTMLDivElement>(null);
+  const feedbackRef = useRef<HTMLDivElement>(null);
+  const firstRender = useRef(true);
 
   const item = items[idx];
+
+  // 답을 고르면 해설이 화면 밖(아래)에 생기기 쉬우므로 보이도록 스크롤
+  useEffect(() => {
+    if (answered === null) return;
+    const el = feedbackRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const visibleBottom = window.innerHeight - bottomInset();
+    if (r.bottom > visibleBottom) {
+      // 해설 전체가 보이도록 내리되, 해설 머리가 헤더 밑으로 숨지 않게 제한
+      const delta = Math.min(r.bottom - visibleBottom, r.top - headerInset());
+      // 진행 중인 스크롤 애니메이션과 겹쳐도 목표가 어긋나지 않도록 절대 위치로 이동
+      if (delta > 0) window.scrollTo({ top: window.scrollY + delta, behavior: smooth() });
+    }
+  }, [answered]);
+
+  // 다음 문제·결과 화면으로 넘어가면 문제 머리가 보이도록
+  useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    const el = topRef.current;
+    if (!el) return;
+    const top = el.getBoundingClientRect().top - headerInset();
+    if (top < 0) window.scrollTo({ top: window.scrollY + top, behavior: smooth() });
+  }, [idx, finished]);
 
   const answer = (correct: boolean) => {
     setAnswered(correct);
@@ -48,11 +78,14 @@ export function QuizRunner({ items, onFinish, onRetry, showSource }: Props) {
   if (finished) {
     const score = results.filter((r) => r.correct).length;
     const pct = Math.round((score / results.length) * 100);
-    const wrongs = results.filter((r) => !r.correct).map((r) => items.find((i) => i.key === r.key)!);
+    const wrongs = results
+      .filter((r) => !r.correct)
+      .map((r) => items.find((i) => i.key === r.key))
+      .filter((x): x is QItem => !!x);
     const mood = pct >= 80 ? 'wow' : pct >= 50 ? 'happy' : 'sad';
     const msg = pct === 100 ? '완벽해요! 天才！' : pct >= 80 ? 'すごい！ 거의 다 맞혔어요' : pct >= 50 ? 'いいね！ 조금만 더!' : 'ドンマイ！ 해설 보고 다시 도전';
     return (
-      <div className="quiz-result">
+      <div className="quiz-result" ref={topRef}>
         <div className="card result-card">
           <Mascot mood={mood} size={110} />
           <div className="result-score">
@@ -99,7 +132,7 @@ export function QuizRunner({ items, onFinish, onRetry, showSource }: Props) {
 
   const src = lessonMap[item.lessonId];
   return (
-    <div className="quiz">
+    <div className="quiz" ref={topRef}>
       <div className="quiz-head">
         <div className="quiz-count">
           Q{idx + 1}
@@ -120,7 +153,7 @@ export function QuizRunner({ items, onFinish, onRetry, showSource }: Props) {
         <OrderQ key={item.key} q={item.quiz} onAnswer={answer} locked={answered !== null} />
       )}
       {answered !== null && (
-        <div className={`feedback ${answered ? 'ok' : 'ng'}`}>
+        <div className={`feedback ${answered ? 'ok' : 'ng'}`} ref={feedbackRef} aria-live="polite">
           <div className="feedback-head">
             <Mascot mood={answered ? 'happy' : 'sad'} size={48} />
             <b>{answered ? '正解！ 정답이에요' : '残念… 아쉬워요'}</b>
@@ -133,13 +166,32 @@ export function QuizRunner({ items, onFinish, onRetry, showSource }: Props) {
           <p className="explain">
             <Rich text={item.quiz.explain} />
           </p>
-          <button className="btn btn-primary btn-block" onClick={next} autoFocus>
+          <button className="btn btn-primary btn-block" onClick={next}>
             {idx + 1 >= items.length ? '결과 보기 🎉' : '다음 문제 →'}
           </button>
         </div>
       )}
     </div>
   );
+}
+
+const smooth = (): ScrollBehavior =>
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+
+/** 하단 탭바(모바일)가 가리는 높이 */
+function bottomInset() {
+  const bar = document.querySelector('.tabbar');
+  if (!bar || getComputedStyle(bar).display === 'none') return 0;
+  return window.innerHeight - bar.getBoundingClientRect().top + 8;
+}
+
+/** 상단에 고정된 요소(헤더 + 붙어 있는 레슨 탭)가 가리는 높이 */
+function headerInset() {
+  let h = document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 0;
+  const tabsEl = document.querySelector('.lesson-tabs');
+  const tabs = tabsEl && getComputedStyle(tabsEl).position === 'sticky' ? tabsEl.getBoundingClientRect() : null;
+  if (tabs && tabs.top <= h + 16) h = Math.max(h, tabs.bottom);
+  return h + 10;
 }
 
 function ChoiceQ({ q, onAnswer, locked }: { q: ChoiceQuiz; onAnswer: (c: boolean) => void; locked: boolean }) {

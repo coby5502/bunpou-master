@@ -25,7 +25,17 @@ export function SearchPage() {
       <h1 className="page-title">문법 검색 🔍</h1>
       <input
         className="search-input"
-        autoFocus
+        type="search"
+        enterKeyHint="search"
+        autoComplete="off"
+        autoCorrect="off"
+        autoCapitalize="off"
+        spellCheck={false}
+        aria-label="문법 검색"
+        autoFocus={window.matchMedia('(hover: hover)').matches}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+        }}
         placeholder="예: ている, 수동, 존경어, メール…"
         value={q}
         onChange={(e) => setQ(e.target.value)}

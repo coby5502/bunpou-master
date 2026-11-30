@@ -16,13 +16,12 @@ export function LessonPage() {
   const [tab, setTab] = useState<Tab>('theory');
   const [quizRun, setQuizRun] = useState(0);
 
+  // 레슨이 바뀌면 App에서 key로 다시 마운트하므로 탭·퀴즈 상태는 자동 초기화된다
   useEffect(() => {
-    setTab('theory');
-    setQuizRun(0);
     if (ref) visit(lessonId);
   }, [lessonId, ref, visit]);
 
-  const items = useMemo(() => (ref ? quizItems([ref.lesson]) : []), [ref, quizRun]); // eslint-disable-line react-hooks/exhaustive-deps
+  const items = useMemo(() => (ref ? quizItems([ref.lesson]) : []), [ref]);
 
   if (!ref) return <NotFound />;
   const { lesson, level, index } = ref;
@@ -33,7 +32,18 @@ export function LessonPage() {
 
   const changeTab = (t: Tab) => {
     setTab(t);
-    document.querySelector('.lesson-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    // 탭이 상단에 붙은 상태(본문을 읽던 중)라면, 새 탭 내용의 시작점으로 되돌린다
+    const anchor = document.getElementById('lesson-tabs-anchor');
+    if (!anchor) return;
+    const tabs = document.querySelector('.lesson-tabs') as HTMLElement | null;
+    const headerBottom = document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 0;
+    const sticky = tabs && getComputedStyle(tabs).position === 'sticky';
+    const stickTop = sticky ? parseFloat(getComputedStyle(tabs).top) || headerBottom : headerBottom + 8;
+    const target = anchor.getBoundingClientRect().top + window.scrollY - stickTop;
+    if (window.scrollY > target) {
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: target, behavior: reduce ? 'auto' : 'smooth' });
+    }
   };
 
   return (
@@ -63,6 +73,7 @@ export function LessonPage() {
         </p>
       </section>
 
+      <div id="lesson-tabs-anchor" />
       <div className="lesson-tabs" role="tablist">
         {(
           [
@@ -149,7 +160,7 @@ export function LessonPage() {
 
       {tab === 'quiz' && (
         <QuizRunner
-          key={quizRun}
+          key={`${lesson.id}:${quizRun}`}
           items={items}
           onFinish={(r) => recordQuiz(r, lesson.id)}
           onRetry={() => setQuizRun((n) => n + 1)}
