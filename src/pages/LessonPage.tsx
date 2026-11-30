@@ -1,0 +1,223 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { lessonMap, quizItems } from '../data';
+import { useStore } from '../lib/store';
+import { Jp, Rich, canSpeak, speak } from '../lib/text';
+import { QuizRunner } from '../components/QuizRunner';
+import { NotFound } from './NotFound';
+import type { Example } from '../types';
+
+type Tab = 'theory' | 'examples' | 'quiz';
+
+export function LessonPage() {
+  const { lessonId = '' } = useParams();
+  const ref = lessonMap[lessonId];
+  const { progress, settings, setSettings, setDone, visit, recordQuiz, toggleBookmark } = useStore();
+  const [tab, setTab] = useState<Tab>('theory');
+  const [quizRun, setQuizRun] = useState(0);
+
+  useEffect(() => {
+    setTab('theory');
+    setQuizRun(0);
+    if (ref) visit(lessonId);
+  }, [lessonId, ref, visit]);
+
+  const items = useMemo(() => (ref ? quizItems([ref.lesson]) : []), [ref, quizRun]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!ref) return <NotFound />;
+  const { lesson, level, index } = ref;
+  const prev = level.lessons[index - 1];
+  const next = level.lessons[index + 1];
+  const done = !!progress.done[lesson.id];
+  const marked = progress.bookmarks.includes(lesson.id);
+
+  const changeTab = (t: Tab) => {
+    setTab(t);
+    document.querySelector('.lesson-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  return (
+    <div className="lesson-page" style={{ ['--accent' as string]: level.color }}>
+      <Link to={`/level/${level.id}`} className="back">
+        ← {level.badge} {level.title}
+      </Link>
+
+      <section className="card lesson-hero">
+        <div className="row between center-v">
+          <span className="tag">
+            {level.badge} · {String(index + 1).padStart(2, '0')}
+          </span>
+          <button
+            className={`icon-btn ${marked ? 'on' : ''}`}
+            onClick={() => toggleBookmark(lesson.id)}
+            aria-label="북마크"
+            title="북마크"
+          >
+            {marked ? '★' : '☆'}
+          </button>
+        </div>
+        <Jp text={lesson.pattern} className="pattern" />
+        <h1>{lesson.title}</h1>
+        <p className="summary">
+          <Rich text={lesson.summary} />
+        </p>
+      </section>
+
+      <div className="lesson-tabs" role="tablist">
+        {(
+          [
+            ['theory', '📖 이론'],
+            ['examples', `💬 예문 ${lesson.examples.length}`],
+            ['quiz', `✏️ 퀴즈 ${lesson.quiz.length}`],
+          ] as [Tab, string][]
+        ).map(([t, label]) => (
+          <button key={t} role="tab" aria-selected={tab === t} className={`ltab ${tab === t ? 'on' : ''}`} onClick={() => changeTab(t)}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'theory' && (
+        <div className="stack">
+          <section className="card prose">
+            <h2 className="card-title">개념 정리</h2>
+            {lesson.theory.map((p, i) => (
+              <p key={i}>
+                <Rich text={p} />
+              </p>
+            ))}
+          </section>
+
+          {lesson.forms?.map((f, i) => (
+            <section className="card" key={i}>
+              <h2 className="card-title">{f.title ?? '접속 · 활용'}</h2>
+              <div className="form-table">
+                {f.rows.map((r, j) => (
+                  <div className="form-row" key={j}>
+                    <div className="form-label">
+                      <Rich text={r.label} />
+                    </div>
+                    <div className="form-value">
+                      <Jp text={r.value} />
+                      {r.note && <div className="form-note">{r.note}</div>}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ))}
+
+          {lesson.points && lesson.points.length > 0 && (
+            <section className="card points">
+              <h2 className="card-title">⚠️ 포인트 & 주의점</h2>
+              <ul>
+                {lesson.points.map((p, i) => (
+                  <li key={i}>
+                    <Rich text={p} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          <button className="btn btn-primary btn-block" onClick={() => changeTab('examples')}>
+            예문 보러 가기 →
+          </button>
+        </div>
+      )}
+
+      {tab === 'examples' && (
+        <div className="stack">
+          <div className="toggles">
+            <label className="switch">
+              <input type="checkbox" checked={settings.furigana} onChange={(e) => setSettings({ furigana: e.target.checked })} />
+              <span className="slider" /> 후리가나
+            </label>
+            <label className="switch">
+              <input type="checkbox" checked={settings.showKo} onChange={(e) => setSettings({ showKo: e.target.checked })} />
+              <span className="slider" /> 번역 보기
+            </label>
+          </div>
+          {lesson.examples.map((ex, i) => (
+            <ExampleCard key={`${lesson.id}-${i}`} ex={ex} n={i + 1} showKo={settings.showKo} />
+          ))}
+          <button className="btn btn-primary btn-block" onClick={() => changeTab('quiz')}>
+            퀴즈로 확인하기 →
+          </button>
+        </div>
+      )}
+
+      {tab === 'quiz' && (
+        <QuizRunner
+          key={quizRun}
+          items={items}
+          onFinish={(r) => recordQuiz(r, lesson.id)}
+          onRetry={() => setQuizRun((n) => n + 1)}
+        />
+      )}
+
+      <div className="card done-bar">
+        <label className="check">
+          <input type="checkbox" checked={done} onChange={(e) => setDone(lesson.id, e.target.checked)} />
+          <span className="box">{done ? '✓' : ''}</span>
+          {done ? '학습 완료!' : '학습 완료로 표시'}
+        </label>
+        {progress.best[lesson.id] !== undefined && <span className="best">최고 {progress.best[lesson.id]}%</span>}
+      </div>
+
+      <nav className="pager">
+        {prev ? (
+          <Link to={`/lesson/${prev.id}`} className="card pager-btn">
+            <small>← 이전</small>
+            <span>{prev.title}</span>
+          </Link>
+        ) : (
+          <span />
+        )}
+        {next ? (
+          <Link to={`/lesson/${next.id}`} className="card pager-btn right">
+            <small>다음 →</small>
+            <span>{next.title}</span>
+          </Link>
+        ) : (
+          <Link to={`/level/${level.id}`} className="card pager-btn right">
+            <small>코스 완주 🎉</small>
+            <span>목록으로</span>
+          </Link>
+        )}
+      </nav>
+    </div>
+  );
+}
+
+function ExampleCard({ ex, n, showKo }: { ex: Example; n: number; showKo: boolean }) {
+  const [reveal, setReveal] = useState(false);
+  useEffect(() => {
+    setReveal(false);
+  }, [showKo]);
+  return (
+    <div className="card example">
+      <div className="example-head">
+        <span className="example-no">{n}</span>
+        <Jp text={ex.jp} className="example-jp" />
+        {canSpeak && (
+          <button className="icon-btn speak" onClick={() => speak(ex.jp)} aria-label="읽어주기" title="읽어주기">
+            🔊
+          </button>
+        )}
+      </div>
+      {showKo || reveal ? (
+        <div className="example-ko">{ex.ko}</div>
+      ) : (
+        <button className="example-ko hidden" onClick={() => setReveal(true)}>
+          탭해서 번역 보기
+        </button>
+      )}
+      {ex.note && (showKo || reveal) && (
+        <div className="example-note">
+          💡 <Rich text={ex.note} />
+        </div>
+      )}
+    </div>
+  );
+}

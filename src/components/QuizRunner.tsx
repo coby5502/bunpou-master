@@ -1,0 +1,235 @@
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import type { ChoiceQuiz, OrderQuiz } from '../types';
+import { lessonMap, shuffle, type QItem } from '../data';
+import { Jp, Rich, plain } from '../lib/text';
+import type { QuizResult } from '../lib/store';
+import { Mascot } from './Mascot';
+
+type Props = {
+  items: QItem[];
+  onFinish: (results: QuizResult[]) => void;
+  onRetry?: () => void;
+  showSource?: boolean;
+};
+
+export function QuizRunner({ items, onFinish, onRetry, showSource }: Props) {
+  const [idx, setIdx] = useState(0);
+  const [results, setResults] = useState<QuizResult[]>([]);
+  const [answered, setAnswered] = useState<boolean | null>(null);
+  const [finished, setFinished] = useState(false);
+
+  const item = items[idx];
+
+  const answer = (correct: boolean) => {
+    setAnswered(correct);
+    setResults((r) => [...r, { key: item.key, correct }]);
+  };
+
+  const next = () => {
+    if (idx + 1 >= items.length) {
+      setFinished(true);
+      onFinish(results);
+    } else {
+      setIdx(idx + 1);
+      setAnswered(null);
+    }
+  };
+
+  if (!items.length) {
+    return (
+      <div className="card empty">
+        <Mascot mood="think" />
+        <p>출제할 문제가 없어요.</p>
+      </div>
+    );
+  }
+
+  if (finished) {
+    const score = results.filter((r) => r.correct).length;
+    const pct = Math.round((score / results.length) * 100);
+    const wrongs = results.filter((r) => !r.correct).map((r) => items.find((i) => i.key === r.key)!);
+    const mood = pct >= 80 ? 'wow' : pct >= 50 ? 'happy' : 'sad';
+    const msg = pct === 100 ? '완벽해요! 天才！' : pct >= 80 ? 'すごい！ 거의 다 맞혔어요' : pct >= 50 ? 'いいね！ 조금만 더!' : 'ドンマイ！ 해설 보고 다시 도전';
+    return (
+      <div className="quiz-result">
+        <div className="card result-card">
+          <Mascot mood={mood} size={110} />
+          <div className="result-score">
+            <span className="big">{score}</span>/{results.length}
+          </div>
+          <div className="result-msg">{msg}</div>
+          <div className="result-xp">+{score * 10} XP</div>
+          <div className="row gap center wrap">
+            {onRetry && (
+              <button className="btn btn-primary" onClick={onRetry}>
+                다시 풀기 🔁
+              </button>
+            )}
+          </div>
+        </div>
+        {wrongs.length > 0 && (
+          <div className="review">
+            <h3 className="section-title">틀린 문제 복습</h3>
+            {wrongs.map((w) => (
+              <div className="card review-item" key={w.key}>
+                <div className="review-q">
+                  <Jp text={w.quiz.q} />
+                </div>
+                <div className="review-a">
+                  정답:{' '}
+                  <Jp
+                    text={w.quiz.type === 'choice' ? w.quiz.choices[w.quiz.answer] : w.quiz.tokens.join('')}
+                    className="strong"
+                  />
+                </div>
+                <p className="explain">
+                  <Rich text={w.quiz.explain} />
+                </p>
+                <Link className="link-small" to={`/lesson/${w.lessonId}`}>
+                  📖 {lessonMap[w.lessonId]?.lesson.title} 다시 보기
+                </Link>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  const src = lessonMap[item.lessonId];
+  return (
+    <div className="quiz">
+      <div className="quiz-head">
+        <div className="quiz-count">
+          Q{idx + 1}
+          <small> / {items.length}</small>
+        </div>
+        <div className="progress">
+          <div className="progress-bar" style={{ width: `${((idx + (answered !== null ? 1 : 0)) / items.length) * 100}%` }} />
+        </div>
+      </div>
+      {showSource && src && (
+        <div className="quiz-source">
+          <span className="tag" style={{ background: src.level.color }}>{src.level.badge}</span> {src.lesson.title}
+        </div>
+      )}
+      {item.quiz.type === 'choice' ? (
+        <ChoiceQ key={item.key} q={item.quiz} onAnswer={answer} locked={answered !== null} />
+      ) : (
+        <OrderQ key={item.key} q={item.quiz} onAnswer={answer} locked={answered !== null} />
+      )}
+      {answered !== null && (
+        <div className={`feedback ${answered ? 'ok' : 'ng'}`}>
+          <div className="feedback-head">
+            <Mascot mood={answered ? 'happy' : 'sad'} size={48} />
+            <b>{answered ? '正解！ 정답이에요' : '残念… 아쉬워요'}</b>
+          </div>
+          {!answered && item.quiz.type === 'order' && (
+            <div className="feedback-answer">
+              정답: <Jp text={item.quiz.tokens.join('')} className="strong" />
+            </div>
+          )}
+          <p className="explain">
+            <Rich text={item.quiz.explain} />
+          </p>
+          <button className="btn btn-primary btn-block" onClick={next} autoFocus>
+            {idx + 1 >= items.length ? '결과 보기 🎉' : '다음 문제 →'}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ChoiceQ({ q, onAnswer, locked }: { q: ChoiceQuiz; onAnswer: (c: boolean) => void; locked: boolean }) {
+  const order = useMemo(() => shuffle(q.choices.map((_, i) => i)), [q]);
+  const [picked, setPicked] = useState<number | null>(null);
+  return (
+    <div>
+      <div className="quiz-q card">
+        <Jp text={q.q} />
+      </div>
+      <div className="choices">
+        {order.map((ci, n) => {
+          const state = !locked ? '' : ci === q.answer ? 'correct' : ci === picked ? 'wrong' : 'dim';
+          return (
+            <button
+              key={ci}
+              className={`choice ${state}`}
+              disabled={locked}
+              onClick={() => {
+                setPicked(ci);
+                onAnswer(ci === q.answer);
+              }}
+            >
+              <span className="choice-no">{'ABCD'[n] ?? n + 1}</span>
+              <Jp text={q.choices[ci]} />
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function OrderQ({ q, onAnswer, locked }: { q: OrderQuiz; onAnswer: (c: boolean) => void; locked: boolean }) {
+  const pool = useMemo(() => {
+    let s = shuffle(q.tokens.map((t, i) => ({ t, i })));
+    // 이미 정답 순서면 한 번 더 섞기
+    if (s.length > 1 && s.every((x, n) => x.i === n)) s = [...s.slice(1), s[0]];
+    return s;
+  }, [q]);
+  const [picked, setPicked] = useState<number[]>([]);
+  const [result, setResult] = useState<boolean | null>(null);
+  const complete = picked.length === pool.length;
+
+  const check = () => {
+    const ok = picked.map((p) => plain(pool[p].t)).join('') === q.tokens.map(plain).join('');
+    setResult(ok);
+    onAnswer(ok);
+  };
+
+  return (
+    <div>
+      <div className="quiz-q card">
+        <Jp text={q.q} />
+      </div>
+      <div className={`order-answer ${result === null ? '' : result ? 'correct' : 'wrong'}`}>
+        {picked.length === 0 && <span className="placeholder">아래 조각을 순서대로 탭하세요</span>}
+        {picked.map((p) => (
+          <button
+            key={p}
+            className="token token-in"
+            disabled={locked}
+            onClick={() => setPicked(picked.filter((x) => x !== p))}
+          >
+            <Jp text={pool[p].t} />
+          </button>
+        ))}
+      </div>
+      <div className="order-pool">
+        {pool.map((x, n) => (
+          <button
+            key={n}
+            className={`token ${picked.includes(n) ? 'used' : ''}`}
+            disabled={locked || picked.includes(n)}
+            onClick={() => setPicked([...picked, n])}
+          >
+            <Jp text={x.t} />
+          </button>
+        ))}
+      </div>
+      {!locked && (
+        <div className="row gap">
+          <button className="btn" onClick={() => setPicked([])} disabled={!picked.length}>
+            초기화
+          </button>
+          <button className="btn btn-primary grow" onClick={check} disabled={!complete}>
+            정답 확인
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
