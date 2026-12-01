@@ -250,11 +250,19 @@ const HOWTO = `
   </div>`;
 
 // ---------- 문서 조립 ----------
+// 레슨별 압축 단계 (fit 패스에서 계산): 노트는 2쪽, 워크시트는 1쪽에 맞춘다
+const fits = {};
+const fitOf = (lesson) => fits[lesson.id] ?? { n: 0, w: 0 };
+const notesPage = (level, lesson, index, n, howto = false) =>
+  `<div class="page notes-page fit${n}">${lessonHead(level, lesson, index, '학습 노트')}${howto ? HOWTO : ''}${notesBlock(lesson)}${examplesBlock(lesson)}</div>`;
+const wsPage = (level, lesson, index, ws, w) => `<div class="page ws-page fit${w}">${worksheetBlock(level, lesson, index, ws)}</div>`;
+
 function docLesson(level, lesson, index) {
   const ws = worksheetData(lesson);
+  const f = fitOf(lesson);
   return [
-    `<div class="page">${lessonHead(level, lesson, index, '학습 노트')}${HOWTO}${notesBlock(lesson)}${examplesBlock(lesson)}</div>`,
-    `<div class="page">${worksheetBlock(level, lesson, index, ws)}</div>`,
+    notesPage(level, lesson, index, f.n, true),
+    wsPage(level, lesson, index, ws, f.w),
     `<div class="page">${ANS_TITLE}${answersBlock(level, lesson, index, ws)}</div>`,
   ].join('');
 }
@@ -268,8 +276,9 @@ function docLevel(level, kind) {
   let h = `<div class="page">${cover(level, ...meta)}</div>`;
   const wss = level.lessons.map((l) => worksheetData(l));
   level.lessons.forEach((l, i) => {
-    if (kind !== 'worksheet') h += `<div class="page">${lessonHead(level, l, i, '학습 노트')}${notesBlock(l)}${examplesBlock(l)}</div>`;
-    if (kind !== 'notes') h += `<div class="page">${worksheetBlock(level, l, i, wss[i])}</div>`;
+    const f = fitOf(l);
+    if (kind !== 'worksheet') h += notesPage(level, l, i, f.n);
+    if (kind !== 'notes') h += wsPage(level, l, i, wss[i], f.w);
   });
   if (kind !== 'notes') {
     h += `<div class="page answers-all">${ANS_TITLE}${level.lessons.map((l, i) => answersBlock(level, l, i, wss[i])).join('')}</div>`;
@@ -334,26 +343,61 @@ const manifest = filter.length ? JSON.parse(await readFile(manifestPath, 'utf8')
 
 const countPages = (buf) => (buf.toString('latin1').match(/\/Type\s*\/Page(?![s\w])/g) || []).length;
 
-async function run(job) {
+async function render(accent, body, label, path) {
   const page = await ctx.newPage();
-  await page.setContent(html(job.accent, job.body()), { waitUntil: 'load' });
+  await page.setContent(html(accent, body), { waitUntil: 'load' });
   await page.evaluate(async () => {
     document.body.getBoundingClientRect();
     await document.fonts.ready;
   });
-  const path = join(outDir, job.file);
   const buf = await page.pdf({
     path,
     format: 'A4',
     printBackground: true,
     displayHeaderFooter: true,
     headerTemplate: '<span></span>',
-    footerTemplate: footer(job.label),
+    footerTemplate: footer(label),
     margin: { top: '14mm', bottom: '15mm', left: '14mm', right: '14mm' },
   });
   await page.close();
+  return buf;
+}
+
+async function run(job) {
+  const path = join(outDir, job.file);
+  const buf = await render(job.accent, job.body(), job.label, path);
   manifest[job.file] = { pages: countPages(buf), bytes: (await stat(path)).size };
   process.stdout.write(`  ${job.file}  ${manifest[job.file].pages}p\n`);
+}
+
+/** 각 레슨의 노트(≤2쪽)·워크시트(≤1쪽)가 넘치면 압축 단계를 올려 가며 맞춘다 */
+const MAX_FIT = 3;
+async function fitLesson(level, lesson, index) {
+  const accent = accentOf(level);
+  const ws = worksheetData(lesson);
+  let n = 0;
+  while (n < MAX_FIT && countPages(await render(accent, notesPage(level, lesson, index, n, true), '')) > 2) n++;
+  let w = 0;
+  while (w < MAX_FIT && countPages(await render(accent, wsPage(level, lesson, index, ws, w), '')) > 1) w++;
+  fits[lesson.id] = { n, w };
+  if (n || w) process.stdout.write(`  fit ${lesson.id}: notes ${n} · worksheet ${w}\n`);
+}
+
+const fitTargets = levels.flatMap((level) =>
+  level.lessons.map((lesson, index) => ({ level, lesson, index })).filter(({ lesson }) =>
+    todo.some((j) => j.file === `lessons/${lesson.id}.pdf` || j.file.startsWith(`${level.id}-`)),
+  ),
+);
+{
+  const q = [...fitTargets];
+  await Promise.all(
+    Array.from({ length: 4 }, async () => {
+      while (q.length) {
+        const t = q.shift();
+        await fitLesson(t.level, t.lesson, t.index);
+      }
+    }),
+  );
 }
 
 const started = Date.now();

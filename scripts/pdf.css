@@ -281,3 +281,41 @@ svg.mascot { display: block; flex: none; }
 }
 .toc-t { flex: 1; font-size: 9.5pt; }
 .toc-p { font-size: 8.7pt; color: var(--muted); text-align: right; }
+
+/* ---------- 자동 맞춤 (넘치는 레슨만 단계적으로 압축) ---------- */
+/* 노트·예문: 2쪽 이내 */
+.notes-page.fit1 .howto { display: none; }
+.notes-page.fit1 .lhead { padding-top: 10px; padding-bottom: 10px; }
+.notes-page.fit1 .theory { margin-top: 9px; }
+.notes-page.fit1 .lead { padding: 5px 11px; margin-bottom: 7px; }
+.notes-page.fit1 .tsec { margin-bottom: 6px; }
+.notes-page.fit1 .box { margin-top: 9px; padding: 8px 11px; }
+.notes-page.fit1 .forms th, .notes-page.fit1 .forms td { padding: 2px 8px; }
+.notes-page.fit1 .sec-title { margin: 11px 0 5px; }
+.notes-page.fit1 .ex { padding: 4px 0 5px 26px; }
+.notes-page.fit1 .ex-jp { line-height: 1.75; }
+.notes-page.fit2 { font-size: 9.4pt; }
+.notes-page.fit2 .tsec li, .notes-page.fit2 .points li { font-size: 8.8pt; margin: 0; }
+.notes-page.fit2 .forms table { font-size: 8.8pt; }
+.notes-page.fit2 .ex-jp { font-size: 10.2pt; }
+.notes-page.fit2 .ex-ko { font-size: 8.3pt; }
+.notes-page.fit3 .tsec li, .notes-page.fit3 .points li { font-size: 8.4pt; line-height: 1.5; }
+.notes-page.fit3 .forms table { font-size: 8.4pt; }
+.notes-page.fit3 .pattern { font-size: 14pt; margin-top: 4px; }
+.notes-page.fit3 .ex-jp { font-size: 9.8pt; line-height: 1.65; }
+
+/* 워크시트: 1쪽 이내 */
+.ws-page.fit1 .write { height: 7.5mm; background-position: 0 6.9mm; }
+.ws-page.fit1 .tr { margin-bottom: 4px; }
+.ws-page.fit1 .qz { margin-bottom: 6px; }
+.ws-page.fit1 .qz-q { line-height: 1.6; }
+.ws-page.fit1 .sec-title { margin: 12px 0 6px; }
+.ws-page.fit2 .write { height: 6.5mm; background-position: 0 5.9mm; }
+.ws-page.fit2 .qz-q, .ws-page.fit2 .tr-ko { font-size: 9.4pt; }
+.ws-page.fit2 .choices { font-size: 9.2pt; }
+.ws-page.fit2 .tokens > span { font-size: 9.4pt; padding: 3px 9px 0; line-height: 1.8; }
+.ws-page.fit2 .ws-sub { margin-top: 3px; }
+.ws-page.fit3 .qz-q, .ws-page.fit3 .tr-ko { font-size: 8.9pt; line-height: 1.5; }
+.ws-page.fit3 .choices { font-size: 8.8pt; gap: 0 10px; }
+.ws-page.fit3 .write { height: 6mm; background-position: 0 5.4mm; }
+.ws-page.fit3 .ws-cheer { display: none; }
