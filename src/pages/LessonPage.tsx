@@ -6,6 +6,7 @@ import { Jp, Rich, canSpeak, speak } from '../lib/text';
 import { QuizRunner } from '../components/QuizRunner';
 import { Icon } from '../components/Icon';
 import { NotFound } from './NotFound';
+import { lessonPdf, pdfHref } from '../lib/pdf';
 import type { Example, TheoryBlock } from '../types';
 
 type Tab = 'theory' | 'examples' | 'quiz';
@@ -58,6 +59,10 @@ export function LessonPage() {
           <span className="tag">
             {level.badge} · {String(index + 1).padStart(2, '0')}
           </span>
+          <div className="row gap-s">
+          <a className="pdf-chip" href={pdfHref(lessonPdf(level, lesson, index).file)} download={lessonPdf(level, lesson, index).name}>
+            <Icon name="download" size={16} /> PDF
+          </a>
           <button
             className={`icon-btn ${marked ? 'on' : ''}`}
             onClick={() => toggleBookmark(lesson.id)}
@@ -67,6 +72,7 @@ export function LessonPage() {
           >
             <Icon name="star" size={18} filled={marked} />
           </button>
+          </div>
         </div>
         <Jp text={lesson.pattern} className="pattern" />
         <h1>{lesson.title}</h1>

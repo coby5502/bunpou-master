@@ -5,6 +5,7 @@ import { Jp } from '../lib/text';
 import { LevelBadge, levelProgress } from '../components/LevelCard';
 import { Icon } from '../components/Icon';
 import { NotFound } from './NotFound';
+import { LevelPdfLinks } from '../components/PdfLinks';
 
 export function LevelPage() {
   const { levelId = '' } = useParams();
@@ -40,6 +41,11 @@ export function LevelPage() {
           코스 종합 퀴즈
         </Link>
       </div>
+
+      <section className="card pdf-box" style={{ ['--accent' as string]: level.color }}>
+        <h2 className="card-title">PDF 학습지</h2>
+        <LevelPdfLinks level={level} />
+      </section>
 
       <ol className="lesson-list">
         {level.lessons.map((l, i) => {

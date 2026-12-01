@@ -65,6 +65,7 @@ rt { font-size: 0.5em; font-weight: 500; color: var(--muted); letter-spacing: 0;
 /* ============ helpers ============ */
 .row { display: flex; }
 .gap { gap: 10px; }
+.gap-s { gap: 8px; align-items: center; }
 .wrap { flex-wrap: wrap; }
 .center { justify-content: center; }
 .center-v { align-items: center; }
@@ -124,7 +125,7 @@ rt { font-size: 0.5em; font-weight: 500; color: var(--muted); letter-spacing: 0;
   bottom: max(10px, var(--safe-b));
   max-width: 520px; margin: 0 auto;
   height: var(--tabbar-h);
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
   background: var(--paper); border: var(--bw) solid var(--line); border-radius: 22px; box-shadow: var(--shadow);
   padding: 6px;
 }
@@ -602,3 +603,75 @@ a.card:active, button.card:active { transform: translate(3px, 3px); box-shadow: 
   .lesson-tabs { position: static; }
   .tabbar { max-width: 360px; }
 }
+
+/* ============ PDF 자료 ============ */
+.pdf-chip {
+  display: inline-flex; align-items: center; gap: 4px; height: 40px; padding: 0 12px;
+  font-family: var(--f-head); font-size: 15px; line-height: 1;
+  background: var(--paper); border: 2px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-sm);
+}
+.pdf-chip:active { transform: translate(2px, 2px); box-shadow: none; }
+
+.pdf-box { margin: 16px 0 18px; }
+.pdf-box .card-title { margin-bottom: 10px; }
+.pdf-links { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+@media (min-width: 720px) { .pdf-links { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.pdf-link {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 10px; min-width: 0;
+  padding: 10px 12px 9px; border: 2px solid var(--line); border-radius: 14px; background: #fff;
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+.pdf-link.main { background: color-mix(in srgb, var(--accent, var(--yellow)) 35%, #fff); }
+.pdf-link:active { transform: translate(2px, 2px); }
+.pdf-link-text { min-width: 0; display: flex; flex-direction: column; }
+.pdf-link-text b { font-family: var(--f-head); font-weight: 400; font-size: 16px; }
+.pdf-link-text small { font-size: 12px; color: var(--muted); }
+.pdf-link-meta { grid-column: 1; grid-row: 2; font-size: 12px; color: var(--muted); white-space: nowrap; margin-top: 1px; }
+.pdf-link .icon { grid-column: 2; grid-row: 1 / span 2; }
+
+.pdf-flow { list-style: none; padding: 0; margin: 14px 0 18px; display: flex; flex-wrap: wrap; gap: 6px; }
+.pdf-flow li {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700;
+  padding: 5px 11px 5px 6px; border-radius: 999px; border: 2px solid var(--line); background: var(--paper);
+}
+.pdf-flow b {
+  display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--ink); color: #fff; font-family: var(--f-head); font-weight: 400; font-size: 12px;
+}
+.small-note { font-size: 13px; margin: -6px 0 14px; }
+
+.pdf-levels { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.pdf-level { border-top: 10px solid var(--accent); padding: 16px; }
+.pdf-level-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; min-width: 0; }
+.pdf-level-title { font-family: var(--f-head); font-size: 21px; min-width: 0; }
+.pdf-level-count { margin-left: auto; font-size: 13px; color: var(--muted); white-space: nowrap; }
+
+.pdf-lessons { margin-top: 10px; border-top: 2px dashed rgba(34, 27, 23, 0.15); padding-top: 4px; }
+.pdf-lessons summary {
+  list-style: none; cursor: pointer; display: flex; align-items: center; gap: 6px; min-height: 44px;
+  font-family: var(--f-head); font-size: 16px;
+}
+.pdf-lessons summary::-webkit-details-marker { display: none; }
+.pdf-lessons summary span { font-size: 13px; color: var(--muted); }
+.pdf-caret { margin-left: auto; transition: transform 0.15s; color: var(--muted); }
+.pdf-lessons[open] .pdf-caret { transform: rotate(90deg); }
+.pdf-lessons ul { list-style: none; padding: 0; margin: 2px 0 0; display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 18px; }
+@media (min-width: 720px) { .pdf-lessons ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.pdf-lesson {
+  display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 4px;
+  border-bottom: 1px solid rgba(34, 27, 23, 0.08); min-width: 0;
+}
+.pdf-lesson-no { font-family: var(--f-head); font-size: 13px; color: var(--muted); flex: none; width: 20px; }
+.pdf-lesson-title { flex: 1; min-width: 0; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pdf-lesson-meta { font-size: 12px; color: var(--muted); flex: none; }
+.pdf-lesson .icon { flex: none; color: var(--muted); }
+@media (hover: hover) and (pointer: fine) {
+  .pdf-link:hover { box-shadow: var(--shadow-sm); transform: translate(-1px, -1px); }
+  .pdf-lesson:hover .pdf-lesson-title { text-decoration: underline; }
+  .pdf-lesson:hover .icon { color: var(--ink); }
+  .pdf-chip:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--ink); }
+}
+
+.home-pdf { display: flex; align-items: center; gap: 12px; padding: 14px 16px; margin-top: 14px; box-shadow: var(--shadow-sm); }
+.home-pdf b { display: block; font-family: var(--f-head); font-weight: 400; font-size: 17px; }
+.home-pdf small { display: block; font-size: 13px; color: var(--muted); }

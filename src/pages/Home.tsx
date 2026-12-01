@@ -70,6 +70,15 @@ export function Home() {
         </Link>
       )}
 
+      <Link to="/downloads" className="card home-pdf">
+        <Icon name="file" size={22} />
+        <span className="grow">
+          <b>PDF 학습지</b>
+          <small>노트 · 워크시트 · 정답을 인쇄해서 공부해요</small>
+        </span>
+        <Icon name="chevron" size={18} />
+      </Link>
+
       <div className="tip">
         <span className="tip-badge">TIP</span>
         <span>{tip}</span>

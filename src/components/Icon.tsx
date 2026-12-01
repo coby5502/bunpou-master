@@ -13,6 +13,8 @@ const paths = {
   check: 'M5 12.5l4.5 4.5L19 7.5',
   x: 'M6 6l12 12M18 6L6 18',
   retry: 'M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4',
+  download: 'M12 4v11M7 10.5l5 5 5-5M5 20h14',
+  file: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h4',
 } as const;
 
 export type IconName = keyof typeof paths;

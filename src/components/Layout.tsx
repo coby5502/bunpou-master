@@ -7,6 +7,7 @@ const tabs: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: '/', label: '홈', icon: 'home', end: true },
   { to: '/quiz', label: '퀴즈', icon: 'quiz' },
   { to: '/search', label: '검색', icon: 'search' },
+  { to: '/downloads', label: '자료', icon: 'file' },
   { to: '/me', label: '마이', icon: 'user' },
 ];
 
