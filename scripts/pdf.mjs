@@ -305,7 +305,7 @@ const html = (accent, body) => `<!doctype html>
 <body>${body}</body></html>`;
 
 const footer = (label) => `
-<div style="width:100%;font-family:Helvetica,Arial,sans-serif;font-size:7.5px;color:#9a8e84;padding:0 14mm;display:flex;justify-content:space-between;letter-spacing:.06em">
+<div style="width:100%;font-family:Helvetica,Arial,sans-serif;font-size:7.5px;color:#6b6058;padding:0 14mm;display:flex;justify-content:space-between;letter-spacing:.06em">
   <span>BUNPOU MASTER</span><span>${label}</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span>
 </div>`;
 
