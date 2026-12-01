@@ -85,10 +85,23 @@ function worksheetData(lesson) {
   return { translate: pick, quiz };
 }
 
+// ---------- 마스코트 (오니기리) ----------
+function mascot(mood = 'happy', size = 48, cls = '') {
+  const eyes =
+    mood === 'wow'
+      ? '<circle cx="42" cy="55" r="4" fill="#221b17" stroke="none"/><circle cx="68" cy="55" r="4" fill="#221b17" stroke="none"/>'
+      : '<path d="M37 56 q5 -6 10 0"/><path d="M63 56 q5 -6 10 0"/>';
+  const mouth = mood === 'wow' ? '<ellipse cx="55" cy="68" rx="4" ry="5" fill="#221b17" stroke="none"/>' : '<path d="M49 65 q6 7 12 0" fill="#ff7b7b"/>';
+  const spark = mood === 'wow' ? '<path d="M88 20 l4 -8 M96 28 l8 -3 M84 14 l-1 -8" stroke="#ffb27a"/>' : '';
+  return `<svg class="mascot ${cls}" width="${size}" height="${size}" viewBox="0 0 110 110" fill="none" stroke="#221b17" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M55 8 C68 8 104 70 100 88 C97 101 80 102 55 102 C30 102 13 101 10 88 C6 70 42 8 55 8 Z" fill="#fff"/><path d="M28 80 h54 v20 c-10 2 -44 2 -54 0 Z" fill="#221b17"/><circle cx="34" cy="65" r="5" fill="#ffa3c4" stroke="none"/><circle cx="76" cy="65" r="5" fill="#ffa3c4" stroke="none"/>${eyes}${mouth}${spark}</svg>`;
+}
+
 // ---------- 블록 렌더러 ----------
 function lessonHead(level, lesson, index, kind) {
   return `
   <header class="lhead">
+    <span class="tape"></span>
+    ${mascot(index % 3 === 1 ? 'wow' : 'happy', 54, 'lhead-mascot')}
     <div class="lhead-top">
       <span class="tag">${esc(level.badge)} · ${pad(index + 1)}</span>
       <span class="kind">${kind}</span>
@@ -117,7 +130,7 @@ function notesBlock(lesson) {
     h += `</table></section>`;
   }
   if (lesson.points?.length) {
-    h += `<section class="box points"><h3 class="box-title">주의할 점</h3><ul>${lesson.points.map((p) => `<li>${rich(p)}</li>`).join('')}</ul></section>`;
+    h += `<section class="box points"><h3 class="box-title"><i>!</i>주의할 점</h3><ul>${lesson.points.map((p) => `<li>${rich(p)}</li>`).join('')}</ul></section>`;
   }
   return h;
 }
@@ -147,9 +160,13 @@ function worksheetBlock(level, lesson, index, ws) {
         <b>워크시트</b>
         <span class="ws-lesson">${esc(lesson.title)}</span>
       </div>
-      <div class="ws-fields"><span>날짜<i></i></span><span>점수<i></i>/ ${total}</span></div>
+      <div class="ws-fields"><span>이름<i></i></span><span>날짜<i></i></span></div>
+      <div class="ws-score"><i></i><span>/ ${total}</span></div>
     </div>
-    <div class="ws-pattern">${jp(lesson.pattern)}</div>
+    <div class="ws-sub">
+      <div class="ws-pattern">${jp(lesson.pattern)}</div>
+      <div class="ws-cheer"><span class="bubble">がんばって！</span>${mascot('happy', 34)}</div>
+    </div>
 
     <h3 class="sec-title"><span>A</span> 일본어로 써 보기</h3>
     <ol class="tr-list">
@@ -199,20 +216,30 @@ function answersBlock(level, lesson, index, ws) {
 function cover(level, kindTitle, kindDesc) {
   return `
   <section class="cover">
-    <div class="cover-brand"><span class="logo">文</span> ぶんぽうMASTER</div>
-    <div class="cover-badge">${esc(level.badge)}</div>
-    <h1>${esc(level.title)}</h1>
-    <div class="cover-sub jp">${esc(level.subtitle)}</div>
-    <div class="cover-kind">${kindTitle}</div>
-    <p class="cover-desc">${esc(kindDesc)}</p>
+    <div class="cover-card">
+      <span class="tape tape-l"></span><span class="tape tape-r"></span>
+      <div class="cover-brand"><span class="logo">文</span> ぶんぽう<b>MASTER</b></div>
+      <div class="cover-main">
+        <div class="cover-text">
+          <div class="cover-badge">${esc(level.badge)}</div>
+          <h1>${esc(level.title)}</h1>
+          <div class="cover-sub jp">${esc(level.subtitle)}</div>
+        </div>
+        <div class="cover-mascot"><span class="bubble">いっしょに<br>がんばろう！</span>${mascot('happy', 120)}</div>
+      </div>
+      <div class="cover-kind">${kindTitle}</div>
+      <p class="cover-desc">${esc(kindDesc)}</p>
+    </div>
     <h3 class="sec-title"><span>목차</span></h3>
     <ol class="toc">
       ${level.lessons
-        .map((l, i) => `<li><b>${pad(i + 1)}</b><span class="toc-t">${esc(l.title)}</span><span class="toc-p">${jp(l.pattern)}</span></li>`)
+        .map((l, i) => `<li><b>${i + 1}</b><span class="toc-t">${esc(l.title)}</span><span class="toc-p">${jp(l.pattern)}</span></li>`)
         .join('')}
     </ol>
   </section>`;
 }
+
+const ANS_TITLE = `<h2 class="part-title"><span>정답과 해설</span><span class="part-cheer"><span class="bubble">おつかれさま！</span>${mascot('wow', 38)}</span></h2>`;
 
 const HOWTO = `
   <div class="howto">
@@ -228,7 +255,7 @@ function docLesson(level, lesson, index) {
   return [
     `<div class="page">${lessonHead(level, lesson, index, '학습 노트')}${HOWTO}${notesBlock(lesson)}${examplesBlock(lesson)}</div>`,
     `<div class="page">${worksheetBlock(level, lesson, index, ws)}</div>`,
-    `<div class="page"><h2 class="part-title">정답과 해설</h2>${answersBlock(level, lesson, index, ws)}</div>`,
+    `<div class="page">${ANS_TITLE}${answersBlock(level, lesson, index, ws)}</div>`,
   ].join('');
 }
 
@@ -245,7 +272,7 @@ function docLevel(level, kind) {
     if (kind !== 'notes') h += `<div class="page">${worksheetBlock(level, l, i, wss[i])}</div>`;
   });
   if (kind !== 'notes') {
-    h += `<div class="page answers-all"><h2 class="part-title">정답과 해설</h2>${level.lessons.map((l, i) => answersBlock(level, l, i, wss[i])).join('')}</div>`;
+    h += `<div class="page answers-all">${ANS_TITLE}${level.lessons.map((l, i) => answersBlock(level, l, i, wss[i])).join('')}</div>`;
   }
   return h;
 }
